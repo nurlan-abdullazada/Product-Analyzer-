@@ -1,5 +1,3 @@
-# app.py — Keyfiyyət artırılmış: çox-mənbə skorlama, ehtiyat regex ekstraksiya,
-# güvən (confidence) hesabı, mənbə detalı, serverdən JSON/CSV yükləmə.
 import os
 import re
 import json
@@ -25,7 +23,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 # ============================
-# Konfiqurasiya və hazırlıq
+# Konfiqurasiya
 # ============================
 BASE_DIR = Path(__file__).parent.resolve()
 UPLOAD_FOLDER = str(BASE_DIR / "uploads")
@@ -87,7 +85,7 @@ def create_session() -> requests.Session:
     retry_strategy = Retry(
         total=3,
         status_forcelist=[429, 500, 502, 503, 504],
-        allowed_methods=["HEAD", "GET", "OPTIONS"],  # Əvvəl method_whitelist idi
+        allowed_methods=["HEAD", "GET", "OPTIONS"],
         backoff_factor=1
     )
     adapter = HTTPAdapter(max_retries=retry_strategy)
@@ -347,7 +345,7 @@ def gemini_extract(raw_html: str, page_url: str, original_query: str) -> Optiona
 
 # ---------- Skorlama və ən yaxşı mənbənin seçilməsi ----------
 def score_candidate(original_name: str, item: Dict[str, Any], url: str, title: str) -> Dict[str, Any]:
-    # Ad oxşarlığı (ən vacib komponent)
+    # Ad oxşarlığı
     sim = _name_similarity(original_name, item.get("found_product_name")) * 4.0
     
     # Məlumat tamlığı ağırlıqları
@@ -516,7 +514,7 @@ def _flatten_for_csv(r: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 # ============================
-# CSV işləmə - Gücləndirilmiş
+# CSV işləmə
 # ============================
 def detect_product_column(df: pd.DataFrame) -> tuple[str, pd.Series]:
     """Ən uyğun məhsul sütununu tapır və geri qaytarır"""
