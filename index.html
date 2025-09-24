@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Məhsul Araşdırma — Keyfiyyət+CSV</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; 
+      margin: 0; 
+      background: #0f172a; 
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    .container { 
+      max-width: 1200px; 
+      margin: 40px auto; 
+      padding: 0 16px; 
+    }
+    .card { 
+      background: #111827; 
+      border: 1px solid #1f2937; 
+      border-radius: 16px; 
+      padding: 24px; 
+      box-shadow: 0 6px 24px rgba(0,0,0,.25);
+      margin-bottom: 20px;
+    }
+    h1 { 
+      font-size: 28px; 
+      margin: 0 0 8px; 
+      background: linear-gradient(45deg, #6366f1, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    p.muted { 
+      color: #94a3b8; 
+      margin: 4px 0 20px;
+      font-size: 16px;
+    }
+    .row { 
+      display: flex; 
+      gap: 16px; 
+      align-items: center; 
+      flex-wrap: wrap; 
+    }
+    .file { 
+      background: #0b1220; 
+      border: 2px dashed #334155; 
+      border-radius: 12px; 
+      padding: 16px;
+      transition: all 0.3s ease;
+      flex: 1;
+      min-width: 200px;
+    }
+    .file:hover {
+      border-color: #6366f1;
+      background: #0f1629;
+    }
+    .file.dragover {
+      border-color: #06b6d4;
+      background: #0b1f2b;
+    }
+    input[type=file] { 
+      color: #cbd5e1;
+      width: 100%;
+      font-size: 14px;
+    }
+    button { 
+      cursor: pointer; 
+      border: 0; 
+      background: linear-gradient(45deg, #6366f1, #06b6d4); 
+      color: white; 
+      padding: 12px 18px; 
+      border-radius: 10px; 
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    button.secondary { 
+      background: linear-gradient(45deg, #374151, #4b5563);
+    }
+    button.secondary:hover:not(:disabled) {
+      box-shadow: 0 4px 12px rgba(75, 85, 99, 0.4);
+    }
+    button.danger {
+      background: linear-gradient(45deg, #dc2626, #ef4444);
+    }
+    .progress { 
+      margin-top: 16px; 
+      font-size: 14px; 
+      color: #94a3b8;
+      min-height: 20px;
+    }
+    .progress.error {
+      color: #f87171;
+    }
+    .progress.success {
+      color: #34d399;
+    }
+    .progress-bar-container {
+      width: 100%;
+      height: 8px;
+      background: #1f2937;
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(45deg, #6366f1, #06b6d4);
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+    .toolbar { 
+      display: flex; 
+      gap: 10px; 
+      margin-top: 16px; 
+      flex-wrap: wrap; 
+    }
+    .meta { 
+      margin-top: 16px; 
+      background: #0b1220; 
+      border: 1px solid #1f2937; 
+      border-radius: 12px; 
+      padding: 16px; 
+      color: #94a3b8; 
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .meta strong {
+      color: #cbd5e1;
+      display: block;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .meta code {
+      background: #1f2937;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #e2e8f0;
+      font-family: 'Courier New', monospace;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 16px;
+      background: #111827;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    }
+    th, td { 
+      border-bottom: 1px solid #1f2937; 
+      padding: 12px; 
+      vertical-align: top;
+      text-align: left;
+    }
+    th { 
+      color: #cbd5e1; 
+      background: #0b1220; 
+      position: sticky; 
+      top: 0;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
+    tr:hover {
+      background: rgba(99, 102, 241, 0.05);
+    }
+    .badge { 
+      display: inline-block; 
+      padding: 4px 10px; 
+      border-radius: 6px; 
+      font-size: 11px; 
+      font-weight: 500;
+      border: 1px solid #334155; 
+      background: #0b1220;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .conf { 
+      min-width: 70px; 
+      text-align: center;
+      font-weight: 600;
+    }
+    .attrs { 
+      color: #94a3b8; 
+      line-height: 1.6; 
+      max-width: 200px;
+      word-wrap: break-word;
+    }
+    .img { 
+      width: 64px; 
+      height: 64px; 
+      object-fit: cover; 
+      border-radius: 8px; 
+      border: 1px solid #334155; 
+      background: #0b1220;
+      transition: transform 0.3s ease;
+    }
+    .img:hover {
+      transform: scale(2);
+      z-index: 1000;
+      position: relative;
+    }
+    .code { 
+      white-space: pre-wrap; 
+      overflow: auto; 
+      background: #0b1220; 
+      padding: 16px; 
+      border-radius: 12px; 
+      border: 1px solid #1f2937; 
+      margin-top: 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      max-height: 400px;
+    }
+    .filter-section { 
+      margin: 16px 0;
+      padding: 16px;
+      background: #0b1220;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+    }
+    .filter { 
+      color: #94a3b8; 
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .filter input[type="range"] {
+      flex: 1;
+      min-width: 200px;
+      accent-color: #6366f1;
+    }
+    .filter-value {
+      background: #6366f1;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      min-width: 40px;
+      text-align: center;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .stat-item {
+      background: #1f2937;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 24px;
+      font-weight: 700;
+      color: #6366f1;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+    @media (max-width: 768px) {
+      .container { padding: 0 12px; }
+      .row { flex-direction: column; align-items: stretch; }
+      .filter { flex-direction: column; align-items: stretch; }
+      .toolbar { justify-content: center; }
+      th, td { padding: 8px; font-size: 13px; }
+      .img { width: 48px; height: 48px; }
+    }
+    .loading-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #374151;
+      border-radius: 50%;
+      border-top-color: #6366f1;
+      animation: spin 1s ease-in-out infinite;
+      margin-right: 8px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Məhsul Araşdırma Sistemi</h1>
+      <p class="muted">AI əsaslı məhsul analizi - CSV yüklə, keyfiyyətli nəticələr əldə et. Çox-mənbə skorlama və güvən göstəricisi.</p>
+
+      <div class="row">
+        <div class="file" id="dropZone">
+          <input id="file" type="file" accept=".csv,.tsv" />
+          <p style="margin: 8px 0 0; font-size: 12px; color: #6b7280;">
+            📎 CSV/TSV faylını seç və ya bura sürüklə
+          </p>
+        </div>
+        <button id="analyze">
+          <span id="analyzeText">Yüklə və Başlat</span>
+        </button>
+        <button id="cancel" class="danger" disabled>Dayandır</button>
+      </div>
+
+      <div id="progress" class="progress"></div>
+      <div id="progressBarContainer" class="progress-bar-container" style="display:none">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+
+      <div class="toolbar">
+        <button id="dl-json" class="secondary" disabled>📄 JSON Yüklə</button>
+        <button id="dl-csv" class="secondary" disabled>📊 CSV Yüklə (Server)</button>
+        <button id="dl-csv-local" class="secondary" disabled>💾 CSV Yüklə (Local)</button>
+        <button id="dl-xlsx" class="secondary" disabled>📈 Excel Yüklə</button>
+        <button id="showStats" class="secondary" disabled>📈 Statistika</button>
+      </div>
+
+      <div class="filter-section" id="filterSection" style="display:none">
+        <div class="filter">
+          <label>Minimum Confidence Filtri:</label>
+          <input id="minConf" type="range" min="0" max="100" value="0" />
+          <span id="minConfVal" class="filter-value">0.0</span>
+        </div>
+      </div>
+
+      <div id="meta" class="meta" style="display:none"></div>
+
+      <table id="tbl" style="display:none">
+        <thead>
+          <tr>
+            <th>Confidence</th>
+            <th>Attributes Name</th>
+            <th>Attributes Value</th>
+            <th>Image of Material</th>
+            <th>Link Where Item Can Be Bought</th>
+            <th>Price</th>
+            <th>Currency</th>
+            <th>Manufacturer Name</th>
+            <th>Part Number</th>
+            <th>UNSPSC Code</th>
+            <th>Source</th>
+            <th>Original Name</th>
+          </tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+
+      <div class="card" style="margin-top: 20px;">
+        <h3 style="margin-top: 0;">🔍 Xam JSON Nəticə</h3>
+        <div id="raw" class="code">Nəticə yoxdur</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.protocol === 'https:' 
+      ? 'https://your-backend-domain.com' 
+      : 'http://127.0.0.1:5000';
+
+    const $ = sel => document.querySelector(sel);
+    const fileInput = $('#file');
+    const dropZone = $('#dropZone');
+    const btnAnalyze = $('#analyze');
+    const btnCancel = $('#cancel');
+    const btnJsonSrv = $('#dl-json');
+    const btnCsvSrv = $('#dl-csv');
+    const btnCsvLocal = $('#dl-csv-local');
+    const btnXlsx = $('#dl-xlsx');
+    const btnStats = $('#showStats');
+    const progress = $('#progress');
+    const progressBarContainer = $('#progressBarContainer');
+    const progressBar = $('#progressBar');
+    const metaBox = $('#meta');
+    const filterSection = $('#filterSection');
+    const table = $('#tbl');
+    const tbody = $('#body');
+    const rawBox = $('#raw');
+    const minConf = $('#minConf');
+    const minConfVal = $('#minConfVal');
+    const analyzeText = $('#analyzeText');
+
+    let taskId = null;
+    let pollTimer = null;
+    let resultsRaw = null;
+    let serverCsvUrl = null;
+    let serverJsonUrl = null;
+    let isProcessing = false;
+
+    // Drag & Drop functionality
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, unhighlight, false);
+    });
+
+    function highlight() {
+      dropZone.classList.add('dragover');
+    }
+
+    function unhighlight() {
+      dropZone.classList.remove('dragover');
+    }
+
+    dropZone.addEventListener('drop', handleDrop, false);
+
+    function handleDrop(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0) {
+        fileInput.files = files;
+        updateAnalyzeButton();
+      }
+    }
+
+    function setBusy(on) { 
+      isProcessing = on;
+      btnAnalyze.disabled = on; 
+      btnCancel.disabled = !on;
+      fileInput.disabled = on;
+      
+      if (on) {
+        analyzeText.innerHTML = '<span class="loading-spinner"></span>İşlənir...';
+      } else {
+        analyzeText.textContent = 'Yüklə və Başlat';
+      }
+    }
+
+    function showProgress(text, type = 'info') { 
+      progress.textContent = text;
+      progress.className = `progress ${type}`;
+    }
+
+    function updateProgressBar(percentage) {
+      if (percentage > 0) {
+        progressBarContainer.style.display = 'block';
+        progressBar.style.width = percentage + '%';
+      } else {
+        progressBarContainer.style.display = 'none';
+      }
+    }
+
+    function updateAnalyzeButton() {
+      btnAnalyze.disabled = !fileInput.files?.[0] || isProcessing;
+    }
+
+    async function jsonOrError(res) {
+      const text = await res.text();
+      if (!res.ok) {
+        let msg = '';
+        try { 
+          const errorData = JSON.parse(text);
+          msg = errorData.error || '';
+        } catch {}
+        throw new Error(msg || `HTTP ${res.status}: ${res.statusText}`);
+      }
+      if (!text || !text.trim()) throw new Error('Boş cavab alındı');
+      try { 
+        return JSON.parse(text); 
+      } catch (e) { 
+        console.error('JSON parse xətası:', text.slice(0, 200));
+        throw new Error('Yanlış JSON: ' + e.message); 
+      }
+    }
+
+    async function uploadAndStart() {
+      const f = fileInput.files?.[0];
+      if (!f) { 
+        alert('CSV/TSV fayl seçin'); 
+        return; 
+      }
+      
+      if (f.size > 50 * 1024 * 1024) {
+        alert('Fayl çox böyükdür (maksimum 50MB)');
+        return;
+      }
+      
+      const fd = new FormData();
+      fd.append('file', f);
+      setBusy(true); 
+      showProgress('Fayl yüklənir...', 'info');
+      updateProgressBar(0);
+      
+      try {
+        const res = await fetch(`${API_URL}/upload`, { 
+          method: 'POST', 
+          body: fd 
+        });
+        const data = await jsonOrError(res);
+        taskId = data.task_id;
+        showProgress('Yükləmə tamamlandı, analiz başlayır...', 'info');
+        pollProgress();
+      } catch (e) { 
+        setBusy(false); 
+        showProgress('Yükləmə xətası: ' + e.message, 'error');
+        updateProgressBar(0);
+        console.error('Upload xətası:', e);
+      }
+    }
+
+    async function pollProgress() {
+      if (!taskId) return;
+      
+      try {
+        const res = await fetch(`${API_URL}/progress/${taskId}`);
+        const data = await jsonOrError(res);
+        const st = data.status;
+        
+        if (st === 'queued') {
+          showProgress('Növbədə gözləyir...', 'info');
+          updateProgressBar(0);
+        } else if (st === 'processing') {
+          const i = data.current_index || 0; 
+          const total = data.total || 1; 
+          const cur = data.current_product || '';
+          const pct = data.progress_percentage || 0;
+          
+          showProgress(`Emal edilir: ${i}/${total} (${pct}%) — ${cur.slice(0, 30)}${cur.length > 30 ? '...' : ''}`, 'info');
+          updateProgressBar(pct);
+        } else if (st === 'done') {
+          showProgress('Tamamlandı! Nəticələr yüklənir...', 'success');
+          updateProgressBar(100);
+          await loadResults(); 
+          setBusy(false); 
+          return;
+        } else if (st === 'failed' || st === 'error') { 
+          showProgress('Uğursuz: ' + (data.error || 'Naməlum səbəb'), 'error');
+          setBusy(false); 
+          updateProgressBar(0);
+          return;
+        } else if (st === 'cancelled') { 
+          showProgress('Dayandırıldı.', 'error'); 
+          setBusy(false); 
+          updateProgressBar(0);
+          return; 
+        }
+      } catch (e) { 
+        showProgress('İrəliləyiş yoxlama xətası: ' + e.message, 'error'); 
+        console.error('Progress xətası:', e);
+        setBusy(false); 
+        updateProgressBar(0);
+        return; 
+      }
+      
+      pollTimer = setTimeout(pollProgress, 2000);
+    }
+
+    async function cancelTask() {
+      if (!taskId) return;
+      
+      try {
+        await fetch(`${API_URL}/cancel/${taskId}`, { method: 'POST' });
+        if (pollTimer) clearTimeout(pollTimer);
+        showProgress('Dayandırma sorğusu göndərildi...', 'info');
+      } catch (e) {
+        console.error('Cancel xətası:', e);
+        showProgress('Dayandırma xətası: ' + e.message, 'error');
+      }
+    }
+
+    function renderMeta(meta, taskInfo = {}) {
+      metaBox.style.display = 'block';
+      
+      const processingTime = taskInfo.started_at && taskInfo.finished_at 
+        ? Math.round((new Date(taskInfo.finished_at) - new Date(taskInfo.started_at)) / 1000)
+        : null;
+      
+      metaBox.innerHTML = `
+        <strong>📊 CSV Emal Xülasəsi</strong>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-number">${meta.used_column || '—'}</div>
+            <div class="stat-label">İstifadə Sütun</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">${meta.total_rows_in_csv || 0}</div>
+            <div class="stat-label">Cəmi Sətir</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">${meta.unique_names || 0}</div>
+            <div class="stat-label">Unikal Adlar</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">${meta.processing_errors || 0}</div>
+            <div class="stat-label">Xətalar</div>
+          </div>
+        </div>
+        <div style="margin-top: 12px; font-size: 13px;">
+          <strong>Detallar:</strong>
+          Boş olmayan: <code>${meta.non_empty_names || 0}</code> | 
+          Dublikat silindi: <code>${meta.duplicates_dropped || 0}</code> | 
+          Boş sətir: <code>${meta.empty_rows_skipped || 0}</code>
+          ${processingTime ? ` | İşləmə vaxtı: <code>${processingTime}s</code>` : ''}
+        </div>
+      `;
+    }
+
+    async function loadResults() {
+      if (!taskId) return;
+      
+      try {
+        const res = await fetch(`${API_URL}/results/${taskId}`);
+        const payload = await jsonOrError(res);
+
+        resultsRaw = payload.data || [];
+        serverCsvUrl = `${API_URL}${payload.csv_url}`;
+        serverJsonUrl = `${API_URL}${payload.json_url}`;
+
+        renderMeta(payload.meta || {}, payload.task_info || {});
+        filterSection.style.display = 'block';
+        applyConfidenceFilter();
+        rawBox.textContent = JSON.stringify(resultsRaw.slice(0, 5), null, 2) + 
+          (resultsRaw.length > 5 ? `\n... və ${resultsRaw.length - 5} daha çox` : '');
+
+        btnJsonSrv.disabled = false; 
+        btnCsvSrv.disabled = false;
+        btnCsvLocal.disabled = false; 
+        btnXlsx.disabled = false;
+        btnStats.disabled = false;
+        table.style.display = ''; 
+        showProgress(`✅ Tamamlandı: ${resultsRaw.length} məhsul analiz edildi`, 'success');
+        updateProgressBar(0);
+      } catch (e) {
+        showProgress('Nəticə yükləmə xətası: ' + e.message, 'error');
+        console.error('Results load xətası:', e);
+      }
+    }
+
+    function confidenceColor(c) {
+      if (c >= 6) return 'background:#065f46;border:1px solid#059669;color:#d1fae5;';      // high green  
+      if (c >= 3) return 'background:#92400e;border:1px solid#d97706;color:#fef3c7;';     // medium amber
+      if (c >= 1) return 'background:#b45309;border:1px solid#f59e0b;color:#fef3c7;';     // low amber
+      return 'background:#7f1d1d;border:1px solid#dc2626;color:#fecaca;';                  // very low red
+    }
+
+    function renderTable(rows) {
+      tbody.innerHTML = '';
+      
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:40px;color:#6b7280;">Heç bir nəticə tapılmadı</td></tr>';
+        return;
+      }
+      
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        const attrs = Array.isArray(r.attributes) 
+          ? r.attributes.slice(0, 5).join('<br>') + (r.attributes.length > 5 ? '<br>...' : '')
+          : '—';
+        const img = r.image_url ? `<img class="img" src="${r.image_url}" loading="lazy" onerror="this.style.display='none'">` : '—';
+        const link = r.purchase_link ? `<a href="${r.purchase_link}" target="_blank" style="color:#06b6d4;">🔗 Bax</a>` : '—';
+        const price = (r.price ?? null) !== null ? `<span class="badge" style="background:#059669;color:white;">${r.price}</span>` : '—';
+        const conf = Number(r.confidence || 0).toFixed(2);
+        const src = r.source_domain ? `<span class="badge">${r.source_domain}</span>` : '—';
+        const origName = r.original_name ? r.original_name.slice(0, 30) + (r.original_name.length > 30 ? '...' : '') : '—';
+        const prodName = r.found_product_name ? r.found_product_name.slice(0, 40) + (r.found_product_name.length > 40 ? '...' : '') : '—';
+        
+        tr.innerHTML = `
+          <td><span class="badge conf" style="${confidenceColor(r.confidence || 0)}">${conf}</span></td>
+          <td><strong title="${r.found_product_name || ''}">${prodName}</strong></td>
+          <td class="attrs">${attrs}</td>
+          <td>${img}</td>
+          <td>${link}</td>
+          <td>${price}</td>
+          <td><span class="badge">${r.currency || '—'}</span></td>
+          <td>${r.manufacturer_name || '—'}</td>
+          <td>${r.part_number || '—'}</td>
+          <td>${r.unspc_code || '—'}</td>
+          <td>${src}</td>
+          <td title="${r.original_name || ''}">${origName}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function filteredByConfidence(min) {
+      return (resultsRaw || []).filter(r => Number(r.confidence || 0) >= min);
+    }
+
+    function applyConfidenceFilter() {
+      const min = Number(minConf.value) / 10; // 0..100 -> 0..10
+      minConfVal.textContent = min.toFixed(1);
+      const filtered = filteredByConfidence(min);
+      renderTable(filtered);
+      
+      showProgress(`${filtered.length} məhsul göstərilir (${resultsRaw?.length || 0}-dən, min confidence: ${min})`, 'info');
+    }
+
+    // Yükləmə düymələri
+    btnJsonSrv.addEventListener('click', () => { 
+      if (serverJsonUrl) window.open(serverJsonUrl, '_blank'); 
+    });
+    
+    btnCsvSrv.addEventListener('click', () => { 
+      if (serverCsvUrl) window.open(serverCsvUrl, '_blank'); 
+    });
+
+    function toFlatRow(r) {
+      return {
+        "Attributes_name": r.found_product_name || '',
+        "Attributes_value": Array.isArray(r.attributes) ? r.attributes.join(' | ') : '',
+        "Image_of_material": r.image_url || '',
+        "Link_where_item_can_be_bought": r.purchase_link || '',
+        "Price": r.price !== null ? r.price : '',
+        "Currency": r.currency || '',
+        "Additional_optional_information": r.additional_info || '',
+        "Part_number": r.part_number || '',
+        "Manufacturer_name": r.manufacturer_name || '',
+        "UNSPSC_code": r.unspc_code || '',
+        "Source_Title": r.source_title || '',
+        "Source_Domain": r.source_domain || '',
+        "Confidence": r.confidence !== null ? Number(r.confidence).toFixed(2) : '',
+        "Original_Name": r.original_name || ''
+      };
+    }
+
+    function download(content, name, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); 
+      a.download = name; 
+      document.body.appendChild(a);
+      a.click(); 
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }
+
+    function downloadCSVLocal() {
+      if (!resultsRaw) return;
+      const data = filteredByConfidence(Number(minConf.value)/10);
+      if (data.length === 0) {
+        alert('Yükləmək üçün heç bir nəticə yoxdur');
+        return;
+      }
+      
+      const flatData = data.map(toFlatRow);
+      const header = Object.keys(flatData[0]).join(',') + '\n';
+      const lines = flatData.map(row => {
+        return Object.values(row).map(v => `"${String(v).replaceAll('"','""')}"`).join(',');
+      }).join('\n');
+      
+      download(header + lines + '\n', 'mehsul_analizi_lokal.csv', 'text/csv;charset=utf-8');
+    }
+
+    function downloadXLSX() {
+      if (!resultsRaw) return;
+      const data = filteredByConfidence(Number(minConf.value)/10);
+      if (data.length === 0) {
+        alert('Yükləmək üçün heç bir nəticə yoxdur');
+        return;
+      }
+      
+      const flatData = data.map(toFlatRow);
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(flatData, { skipHeader: false });
+      
+      // Sütun enini avtomatik ayarla
+      const colWidths = [];
+      const headers = Object.keys(flatData[0]);
+      headers.forEach((header, i) => {
+        const maxLen = Math.max(
+          header.length,
+          ...flatData.map(row => String(Object.values(row)[i]).length).slice(0, 100)
+        );
+        colWidths.push({ width: Math.min(maxLen + 2, 50) });
+      });
+      ws['!cols'] = colWidths;
+      
+      XLSX.utils.book_append_sheet(wb, ws, 'Mehsul_Analizi');
+      XLSX.writeFile(wb, 'mehsul_analizi.xlsx');
+    }
+
+    function showStatistics() {
+      if (!resultsRaw) return;
+      
+      const total = resultsRaw.length;
+      const withPrice = resultsRaw.filter(r => r.price !== null).length;
+      const withImage = resultsRaw.filter(r => r.image_url).length;
+      const withBrand = resultsRaw.filter(r => r.manufacturer_name).length;
+      const avgConf = resultsRaw.reduce((sum, r) => sum + (r.confidence || 0), 0) / total;
+      
+      const confRanges = {
+        'Yüksək (>5)': resultsRaw.filter(r => (r.confidence || 0) > 5).length,
+        'Orta (2-5)': resultsRaw.filter(r => (r.confidence || 0) >= 2 && (r.confidence || 0) <= 5).length,
+        'Aşağı (<2)': resultsRaw.filter(r => (r.confidence || 0) < 2).length
+      };
+      
+      const domains = {};
+      resultsRaw.forEach(r => {
+        if (r.source_domain) {
+          domains[r.source_domain] = (domains[r.source_domain] || 0) + 1;
+        }
+      });
+      const topDomains = Object.entries(domains)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([domain, count]) => `${domain}: ${count}`)
+        .join(', ');
+      
+      alert(`📊 ANALİZ STATİSTİKASI
+
+📈 Ümumi: ${total} məhsul
+💰 Qiymət tapıldı: ${withPrice} (${(withPrice/total*100).toFixed(1)}%)
+🖼️ Şəkil tapıldı: ${withImage} (${(withImage/total*100).toFixed(1)}%)
+🏷️ Brand tapıldı: ${withBrand} (${(withBrand/total*100).toFixed(1)}%)
+
+⭐ Orta Confidence: ${avgConf.toFixed(2)}
+
+🎯 Confidence Bölgüsü:
+• Yüksək (>5): ${confRanges['Yüksək (>5)']}
+• Orta (2-5): ${confRanges['Orta (2-5)']}
+• Aşağı (<2): ${confRanges['Aşağı (<2)']}
+
+🌐 Ən çox istifadə edilən mənbələr:
+${topDomains || 'Məlumat yoxdur'}`);
+    }
+
+    // Event listeners
+    btnAnalyze.addEventListener('click', uploadAndStart);
+    btnCancel.addEventListener('click', cancelTask);
+    btnCsvLocal.addEventListener('click', downloadCSVLocal);
+    btnXlsx.addEventListener('click', downloadXLSX);
+    btnStats.addEventListener('click', showStatistics);
+    minConf.addEventListener('input', applyConfidenceFilter);
+    fileInput.addEventListener('change', updateAnalyzeButton);
+
+    // İlkin vəziyyət
+    updateAnalyzeButton();
+
+    // Klaviatura qısayolları
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        switch(e.key) {
+          case 'o':
+            e.preventDefault();
+            fileInput.click();
+            break;
+          case 'Enter':
+            if (!isProcessing && fileInput.files?.[0]) {
+              e.preventDefault();
+              uploadAndStart();
+            }
+            break;
+        }
+      }
+      if (e.key === 'Escape' && isProcessing) {
+        cancelTask();
+      }
+    });
+
+    // API endpoint sağlamlığını yoxla
+    async function checkAPIHealth() {
+      try {
+        const res = await fetch(`${API_URL}/health`, { 
+          method: 'GET',
+          signal: AbortSignal.timeout(5000)
+        });
+        if (res.ok) {
+          console.log('✅ API əlçatandır');
+        } else {
+          console.warn('⚠️ API problemli:', res.status);
+        }
+      } catch (e) {
+        console.error('❌ API əlçatan deyil:', e.message);
+        showProgress(`⚠️ Backend server əlçatan deyil (${API_URL}). Server işləyir?`, 'error');
+      }
+    }
+
+    // Səhifə yüklənəndə API yoxla
+    checkAPIHealth();
+  </script>
+</body>
+</html>
