@@ -311,10 +311,6 @@ lsof -i :8080
 4. Push edin (`git push origin feature/amazing-feature`)
 5. Pull Request açın
 
-## 📄 License
-
-Bu layihə MIT License altında yayımlanmışdır. Ətraflı məlumat üçün [LICENSE](LICENSE) faylına baxın.
-
 ## 🗺️ Roadmap
 
 - [ ] Redis cache əlavə etmək
@@ -323,12 +319,6 @@ Bu layihə MIT License altında yayımlanmışdır. Ətraflı məlumat üçün [
 - [ ] Real-time WebSocket updates
 - [ ] Machine learning model training
 - [ ] Price tracking və alerts
-
-## 📞 Support
-
-- 📧 Issues: [GitHub Issues](https://github.com/nurlan-abdullazada/Product-Analyzer-/issues)
-- 📚 Documentation: Bu README fayl
-
 ---
 
 **Made with by [Nurlan Abdullazada](https://github.com/nurlan-abdullazada)**
