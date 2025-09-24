@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  backend:
+    image: ghcr.io/nurlan-abdullazada/product-analyzer-backend:latest
+    container_name: product_analyzer_backend_prod
+    restart: unless-stopped
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./data/uploads:/app/uploads
+      - ./data/results:/app/results
+      - ./data/logs:/app/logs
+      - ./config.env:/app/config.env:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+
+  frontend:
+    image: ghcr.io/nurlan-abdullazada/product-analyzer-frontend:latest
+    container_name: product_analyzer_frontend_prod
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+    depends_on:
+      - backend
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+        reservations:
+          memory: 64M
+          cpus: '0.1'
+
+networks:
+  internal:
+    driver: bridge
+    name: product_analyzer_prod_network
+
+volumes:
+  data:
+    name: product_analyzer_data_prod
