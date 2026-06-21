@@ -1,86 +1,134 @@
-# 🔍 Product Analyzer - AI-Powered Product Research System
-AI əsaslı məhsul araşdırma sistemi - CSV məhsul siyahısından avtomatik olaraq qiymət, şəkil, texniki xüsusiyyətlər və satış linklərini tapır.
+# Product Analyzer — AI-Powered Product Research System
 
-## ✨ Xüsusiyyətlər
+An AI-driven pipeline that takes a CSV list of product names and automatically enriches each one with price, image, technical specifications, manufacturer, part number, and a purchase link — by searching the web, extracting structured data with an LLM, and scoring candidate sources for reliability.
 
-- 🤖 **AI-Powered Analysis**: Google Gemini + Regex fallback
-- 🔍 **Multi-Source Search**: DuckDuckGo ilə çoxlu mənbə axtarışı
-- 📊 **Intelligent Scoring**: Confidence əsaslı skorlama sistemi
-- 📈 **CSV/Excel Export**: Nəticələri müxtəlif formatlarda yükləyin
-- 🐳 **Docker Ready**: Tam containerized həll
-- 🚀 **Production Ready**: Automated CI/CD ilə istehsala hazır
-- 📱 **Responsive UI**: Modern və mobil-uyğun interfeys
+The system combines **multi-source web search**, **LLM-based extraction (Google Gemini)** with a **regex fallback**, a **confidence-based scoring engine**, and **concurrent processing**, served behind a Flask REST API with an Nginx-fronted web UI and full Docker/CI-CD packaging.
 
-## 🏗️ Arxitektura
+---
+
+## Features
+
+- **AI-powered extraction** — Google Gemini parses raw HTML into a strict JSON product schema, with a regex-based fallback when no API key is configured or the model fails.
+- **Multi-source search** — DuckDuckGo retrieves candidate product pages per query.
+- **Confidence scoring** — each candidate is scored on name similarity, data completeness (price, image, brand, attributes), and **domain trust weights** (manufacturers and major retailers ranked higher); the highest-scoring source wins.
+- **Concurrent processing** — candidate URLs per product are fetched and extracted in parallel via a thread pool.
+- **CSV / JSON export** — results are downloadable in flattened CSV or structured JSON.
+- **Asynchronous tasks** — uploads run as background tasks with real-time progress polling and cancellation.
+- **Production-ready** — Dockerized backend + frontend, automated CI/CD, health checks, structured logging.
+
+---
+
+## Architecture
 
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Frontend      │    │    Backend      │    │   External      │
-│   (Nginx)       │────│   (Flask)       │────│   APIs          │
-│   Port: 8080    │    │   Port: 5000    │    │   (DuckDuckGo,  │
-└─────────────────┘    └─────────────────┘    │    Gemini)      │
-                                              └─────────────────┘
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────────┐
+│   Frontend      │    │    Backend      │    │   External APIs     │
+│   (Nginx)       │────│   (Flask)       │────│   DuckDuckGo Search │
+│   Port: 8080    │    │   Port: 5000    │    │   Google Gemini     │
+└─────────────────┘    └─────────────────┘    └─────────────────────┘
 ```
 
-## 🚀 Qurulum
+**Per-product pipeline:**
 
-### Docker ilə (Tövsiyə edilən)
+```
+product name
+   │
+   ▼
+DuckDuckGo search ──▶ candidate URLs
+   │
+   ▼  (parallel, thread pool)
+fetch HTML ──▶ Gemini extract (JSON)  ──fallback──▶ regex extract
+   │
+   ▼
+score each candidate (name similarity × data completeness × domain trust)
+   │
+   ▼
+select best source ──▶ structured result + confidence
+```
 
-1. **Repository klonlayın:**
+---
+
+## Tech Stack
+
+| Area              | Tools |
+|-------------------|-------|
+| Backend / API     | Flask, Flask-CORS, Waitress / Gunicorn |
+| LLM extraction    | Google Generative AI (Gemini) |
+| Web search        | DuckDuckGo (`ddgs`) |
+| Data handling     | pandas, CSV/JSON |
+| Concurrency       | `ThreadPoolExecutor`, threading |
+| HTTP / resilience | requests with retry adapter |
+| Frontend          | Static HTML + Nginx reverse proxy |
+| Packaging         | Docker, docker-compose |
+| CI/CD             | GitHub Actions |
+| Python            | 3.12 |
+
+---
+
+## Getting Started
+
+### With Docker (recommended)
+
 ```bash
+# 1. Clone
 git clone https://github.com/nurlan-abdullazada/Product-Analyzer-.git
 cd Product-Analyzer-
-```
 
-2. **Konfiqurasiya faylını yaradın:**
-```bash
+# 2. Configure
 cp config.env.example config.env
-# config.env faylında GOOGLE_API_KEY dəyərini daxil edin
-```
+# set GOOGLE_API_KEY in config.env (optional — without it, regex fallback is used)
 
-3. **Container-ləri başladın:**
-```bash
+# 3. Run
 docker-compose up --build -d
 ```
 
-4. **Tətbiqi açın:**
-- Frontend: http://localhost:8080
-- Backend API: http://localhost:5000
+| Service      | URL                     |
+|--------------|-------------------------|
+| Frontend     | http://localhost:8080   |
+| Backend API  | http://localhost:5000   |
 
-### Production Deployment
+### Production
 
 ```bash
-# Production images istifadə edin
 docker-compose -f docker-compose.prod.yml up -d
-
-# Və ya deployment script
-chmod +x scripts/deploy.sh
-./scripts/deploy.sh
+# or
+chmod +x scripts/deploy.sh && ./scripts/deploy.sh
 ```
 
-## 🔧 Konfiqurasiya
+### Local development (without Docker)
 
-### Google API Key Əldə Etmək
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 
-1. [Google AI Studio](https://aistudio.google.com/app/apikey) saytına gedin
-2. Yeni API key yaradın  
-3. Key-i `config.env` faylında `GOOGLE_API_KEY` olaraq əlavə edin
+python app.py                 # backend on :5000
+python -m http.server 8080    # frontend on :8080 (separate terminal)
+```
 
-### Environment Variables
+---
 
-| Dəyişən | Təsvir | Default |
-|---------|--------|---------|
-| `GOOGLE_API_KEY` | Gemini AI üçün API key | None |
-| `FLASK_ENV` | Flask environment | production |
-| `LOG_LEVEL` | Log səviyyəsi | INFO |
-| `HTTP_TIMEOUT` | HTTP timeout (saniyə) | 30 |
-| `MAX_WORKERS` | Worker sayı | 4 |
+## Configuration
 
-## 📋 İstifadə
+Obtain a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey) and set it in `config.env`.
 
-### 1. CSV Hazırlamaq
+| Variable          | Description                       | Default     |
+|-------------------|-----------------------------------|-------------|
+| `GOOGLE_API_KEY`  | Gemini API key (optional)         | None        |
+| `FLASK_ENV`       | Flask environment                 | production  |
+| `LOG_LEVEL`       | Logging level                     | INFO        |
+| `HTTP_TIMEOUT`    | HTTP request timeout (seconds)    | 30          |
+| `MAX_WORKERS`     | Concurrent worker threads         | 4           |
+| `MAX_CONTENT_LENGTH` | Max upload size (bytes)        | 50 MB       |
 
-CSV faylı aşağıdakı formatda olmalıdır:
+> Without a `GOOGLE_API_KEY`, the system runs in **regex-only** extraction mode.
+
+---
+
+## Usage
+
+### 1. Prepare a CSV
+
 ```csv
 SS,Material_Adi
 1,Samsung Galaxy S23
@@ -88,76 +136,33 @@ SS,Material_Adi
 3,Logitech MX Master 3
 ```
 
-Desteklənən sütun adları: `Material_Adi`, `Məhsul`, `Product`, `Name`
+Supported product-name columns: `Material_Adi`, `Məhsul`, `Product`, `Name` (auto-detected).
 
-### 2. Analiz Prosesi
+### 2. Run the analysis
 
-1. CSV faylını yükləyin
-2. "Yüklə və Başlat" düyməsini basın
-3. İrəliləyişi izləyin (real-time progress)
-4. Nəticələri JSON/CSV formatında yükləyin
+Upload the CSV, start the job, watch real-time progress, then download the results as JSON or CSV.
 
-### 3. Nəticə Məlumatları
+### 3. Output fields per product
 
-Hər məhsul üçün əldə edilən məlumat:
-- 📝 **Attributes Name** - Məhsul adı və təsvir
-- 🔧 **Attributes Value** - Texniki xüsusiyyətlər
-- 🖼️ **Image of Material** - Məhsul şəkli
-- 🛍️ **Link Where Item Can Be Bought** - Satış linki
-- 💰 **Price** - Qiymət və valyuta
-- 🏭 **Manufacturer Name** - İstehsalçı adı
-- 🔢 **Part Number** - Model/Part nömrəsi
-- 📊 **UNSPSC Code** - Beynəlxalq təsnifat kodu
-- 🎯 **Confidence** - Dəqiqlik skorlaması (0-10)
+`found_product_name`, `price`, `currency`, `image_url`, `purchase_link`,
+`manufacturer_name`, `part_number`, `attributes`, `unspsc_code`, `confidence`, `source_domain`.
 
-## 🐳 Docker Commands
+---
 
-### Development
-```bash
-# Start services
-docker-compose up --build -d
+## API
 
-# View logs
-docker-compose logs -f
+| Method | Endpoint                  | Description |
+|--------|---------------------------|-------------|
+| `GET`  | `/health`                 | Health check |
+| `POST` | `/upload`                 | Upload a CSV and start a task |
+| `GET`  | `/progress/<task_id>`     | Task progress |
+| `GET`  | `/results/<task_id>`      | Analysis results |
+| `GET`  | `/results/<task_id>.json` | Download JSON |
+| `GET`  | `/results/<task_id>.csv`  | Download CSV |
+| `POST` | `/cancel/<task_id>`       | Cancel a running task |
+| `GET`  | `/stats`                  | System statistics |
 
-# Stop services
-docker-compose down
-
-# Restart specific service
-docker-compose restart backend
-```
-
-### Production
-```bash
-# Deploy production
-docker-compose -f docker-compose.prod.yml up -d
-
-# Pull latest images
-docker-compose -f docker-compose.prod.yml pull
-
-# View production logs
-docker-compose -f docker-compose.prod.yml logs -f
-
-# Production deployment script
-./scripts/deploy.sh
-```
-
-## 📊 API Documentation
-
-### Endpoints
-
-| Method | Endpoint | Təsvir |
-|--------|----------|--------|
-| GET | `/health` | Server health check |
-| POST | `/upload` | CSV fayl yükləmə |
-| GET | `/progress/<task_id>` | Task progress |
-| GET | `/results/<task_id>` | Analiz nəticələri |
-| GET | `/results/<task_id>.json` | JSON faylını yüklə |
-| GET | `/results/<task_id>.csv` | CSV faylını yüklə |
-| POST | `/cancel/<task_id>` | Task-ı dayandır |
-| GET | `/stats` | Sistem statistikaları |
-
-### API Response Nümunəsi
+**Example response:**
 
 ```json
 {
@@ -173,152 +178,29 @@ docker-compose -f docker-compose.prod.yml logs -f
       "source_domain": "samsung.com"
     }
   ],
-  "meta": {
-    "total_rows_in_csv": 100,
-    "unique_names": 95,
-    "processing_errors": 2
-  }
+  "meta": { "total_rows_in_csv": 100, "unique_names": 95, "processing_errors": 2 }
 }
 ```
 
-## 🛠️ Development
-
-### Local Development
-
-```bash
-# Virtual environment yaradın
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# venv\Scripts\activate   # Windows
-
-# Dependencies yükləyin
-pip install -r requirements.txt
-
-# Backend başladın
-python app.py
-
-# Frontend serveri (yeni terminal)
-python -m http.server 8080
-```
-
-### Code Style
-
-```bash
-# Code formatting (optional)
-pip install black flake8
-black app.py
-flake8 app.py
-```
-
-## 🚦 Testing
-
-### Manual Test
-
-```bash
-# API health check
-curl http://localhost:5000/health
-
-# Test CSV yüklə
-curl -X POST -F "file=@test_data.csv" http://localhost:5000/upload
-
-# Progress yoxla
-curl http://localhost:5000/progress/TASK_ID
-```
-
-### Load Test
-
-```bash
-# Apache Bench ilə
-ab -n 100 -c 10 http://localhost:5000/health
-```
-
-## 📈 Monitoring
-
-### Container Status
-
-```bash
-# Container stats
-docker stats
-
-# Service status
-docker-compose ps
-
-# Health checks
-curl http://localhost:5000/health
-wget -q --spider http://localhost:8080/health
-```
-
-### Logs
-
-```bash
-# Backend logs
-docker-compose logs backend -f
-
-# All services
-docker-compose logs -f
-
-# System logs (if available)
-tail -f logs/app.log
-```
-
-## 🛡️ Security
-
-- 🔐 Non-root container users
-- 🛡️ Security headers (nginx)
-- 📝 Input validation və sanitization
-- 🔑 API key şifrələməsi
-- 🚫 CORS protection
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-| Problem | Həll |
-|---------|------|
-| API əlçatan deyil | `docker-compose logs backend` |
-| CORS xətası | Nginx proxy konfiqurasiyasını yoxla |
-| Gemini API xətası | `config.env`-də API key yoxla |
-| CSV oxunmur | UTF-8 formatında saxla |
-| Container başlamır | `docker-compose down && docker-compose up -d` |
-
-### Debug Commands
-
-```bash
-# Container içindən debug
-docker exec -it product_analyzer_backend bash
-tail -f /app/logs/app.log
-
-# Network connectivity
-docker network ls
-docker network inspect product_analyzer_network
-
-# Port conflicts
-lsof -i :5000
-lsof -i :8080
-```
-
-## 📚 Rate Limits
-
-- **DuckDuckGo:** ~30 request/minute
-- **Google Gemini:** 15 RPM (free tier)
-- **Concurrent tasks:** 4 (konfiqurasiya ilə dəyişilə bilər)
-
-## 🤝 Contributing
-
-1. Repository fork edin
-2. Feature branch yaradın (`git checkout -b feature/amazing-feature`)
-3. Commit edin (`git commit -m 'Add amazing feature'`)
-4. Push edin (`git push origin feature/amazing-feature`)
-5. Pull Request açın
-
-## 🗺️ Roadmap
-
-- [ ] Redis cache əlavə etmək
-- [ ] Rate limiting təkmilləşdirmək  
-- [ ] Çoxdilli dəstək
-- [ ] Real-time WebSocket updates
-- [ ] Machine learning model training
-- [ ] Price tracking və alerts
 ---
 
-**Made with by [Nurlan Abdullazada](https://github.com/nurlan-abdullazada)**
+## Rate Limits
+
+- **DuckDuckGo:** ~30 requests/minute
+- **Google Gemini:** 15 RPM (free tier)
+- **Concurrent tasks:** 4 (configurable)
+
+---
+
+## Roadmap
+
+- [ ] Redis caching layer
+- [ ] Improved rate limiting
+- [ ] Real-time updates via WebSocket
+- [ ] Price tracking and alerts
+
+---
+
+## License & Author
+
+Made by [Nurlan Abdullazada](https://github.com/nurlan-abdullazada).
